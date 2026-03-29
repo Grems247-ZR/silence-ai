@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html>
+<head><title>测试</title></head>
+<body>
+    <h1>测试跳转</h1>
+    <div id="testBtn" style="padding:20px;background:#333;color:white;cursor:pointer;">点击测试跳转</div>
+    <div id="result"></div>
+    <script>
+        document.getElementById('testBtn').onclick = function() {
+            document.getElementById('result').innerHTML = '尝试跳转到 /stock/600519';
+            window.open('/stock/600519', '_blank');
+        };
+    </script>
+</body>
+</html>

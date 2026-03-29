@@ -1,0 +1,88 @@
+"""
+全市场数据 API
+"""
+
+from flask import Blueprint, request, jsonify
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+
+from data.market_data import market_data
+
+market_bp = Blueprint('market', __name__)
+
+
+@market_bp.route('/api/market/screen', methods=['GET'])
+def screen_stocks():
+    """全市场智能选股"""
+    min_score = request.args.get('min_score', 60, type=int)
+    force = request.args.get('force', 'false').lower() == 'true'
+    
+    # 更新数据
+    market_data.update_realtime(force)
+    
+    # 全市场扫描
+    results = market_data.screen_all_stocks(min_score)
+    
+    return jsonify({
+        'success': True,
+        'count': len(results),
+        'total_scanned': len(market_data.realtime_data),
+        'recommendations': results[:50],  # 返回前50只
+        'last_update': market_data.last_update
+    })
+
+
+@market_bp.route('/api/market/search', methods=['GET'])
+def search_stocks():
+    """搜索股票"""
+    keyword = request.args.get('q', '')
+    if not keyword:
+        return jsonify([])
+    
+    results = market_data.search_stocks(keyword)
+    return jsonify(results)
+
+
+@market_bp.route('/api/market/top', methods=['GET'])
+def top_stocks():
+    """热门股票（按成交额）"""
+    limit = request.args.get('limit', 50, type=int)
+    results = market_data.get_top_stocks(limit)
+    return jsonify(results)
+
+
+@market_bp.route('/api/market/stock/<symbol>', methods=['GET'])
+def get_stock(symbol):
+    """获取单只股票"""
+    stock = market_data.get_stock(symbol)
+    if stock:
+        return jsonify(stock)
+    return jsonify({'error': '未找到'}), 404
+
+
+@market_bp.route('/api/market/stats', methods=['GET'])
+def get_stats():
+    """获取市场统计"""
+    stats = market_data.get_market_stats()
+    return jsonify(stats)
+
+
+# 兼容旧API
+@market_bp.route('/api/stock/intelligent', methods=['GET'])
+def intelligent_compat():
+    """兼容旧API"""
+    return screen_stocks()
+
+
+@market_bp.route('/api/stock/search', methods=['GET'])
+def search_compat():
+    """兼容旧API"""
+    return search_stocks()
+
+
+@market_bp.route('/api/stock/realtime/<symbol>', methods=['GET'])
+def realtime_compat(symbol):
+    """兼容旧API"""
+    return get_stock(symbol)

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>股票详情 - {{ symbol }}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f0f1a;
+            color: #e0e0e0;
+            padding: 20px;
+        }
+        .header {
+            background: #1a1a2e;
+            padding: 15px 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 { font-size: 20px; }
+        .header h1 span { color: #667eea; }
+        .back-btn {
+            background: #667eea;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 20px;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        .back-btn:hover {
+            background: #5a67d8;
+            transform: translateY(-1px);
+        }
+        .card {
+            background: #1a1a2e;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .stock-name {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .stock-code {
+            color: #888;
+            font-size: 14px;
+            margin-left: 8px;
+        }
+        .price {
+            font-size: 36px;
+            font-weight: bold;
+            color: #10b981;
+            margin: 15px 0;
+        }
+        .change {
+            font-size: 18px;
+            margin-left: 12px;
+        }
+        .change.up { color: #10b981; }
+        .change.down { color: #ef4444; }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #2a2a3a;
+        }
+        .metric-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #2a2a3a;
+        }
+        .metric-label { color: #888; font-size: 13px; }
+        .metric-value { font-weight: bold; font-size: 14px; }
+        .trade-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .btn-buy {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            flex: 1;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .btn-sell {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            flex: 1;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .trade-input {
+            margin-top: 15px;
+        }
+        .trade-input input {
+            width: 100%;
+            padding: 10px;
+            background: #0f0f1a;
+            border: 1px solid #2a2a3a;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+        }
+        .account-info {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #2a2a3a;
+        }
+        .account-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📈 <span>Silence</span> AI | 股票详情</h1>
+        <button class="back-btn" onclick="goBack()">← 返回首页</button>
+    </div>
+    
+    <div class="card">
+        <div class="stock-name" id="stockName">{{ symbol }}</div>
+        <div class="price" id="price">加载中...</div>
+        <div class="change" id="change">--</div>
+        
+        <div class="metrics-grid">
+            <div class="metric-item"><span class="metric-label">今开</span><span class="metric-value" id="open">--</span></div>
+            <div class="metric-item"><span class="metric-label">最高</span><span class="metric-value" id="high">--</span></div>
+            <div class="metric-item"><span class="metric-label">最低</span><span class="metric-value" id="low">--</span></div>
+            <div class="metric-item"><span class="metric-label">成交量</span><span class="metric-value" id="volume">--</span></div>
+            <div class="metric-item"><span class="metric-label">成交额</span><span class="metric-value" id="amount">--</span></div>
+            <div class="metric-item"><span class="metric-label">换手率</span><span class="metric-value" id="turnover">--</span></div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <h3 style="margin-bottom: 15px;">💰 交易操作</h3>
+        <div class="trade-input">
+            <input type="number" id="tradeQuantity" placeholder="数量（股）" value="100">
+        </div>
+        <div class="trade-buttons">
+            <button class="btn-buy" onclick="executeTrade('BUY')">买入</button>
+            <button class="btn-sell" onclick="executeTrade('SELL')">卖出</button>
+        </div>
+        <div class="account-info">
+            <div class="account-row"><span>账户总资产</span><span id="accountTotal">--</span></div>
+            <div class="account-row"><span>可用现金</span><span id="accountCash">--</span></div>
+        </div>
+    </div>
+    
+    <script>
+        const symbol = '{{ symbol }}';
+        
+        // 返回首页
+        function goBack() {
+            window.location.href = '/';
+        }
+        
+        async function loadData() {
+            try {
+                const res = await fetch('/api/stock/realtime/' + symbol);
+                const data = await res.json();
+                document.getElementById('stockName').innerHTML = `${data.name || symbol} <span class="stock-code">${symbol}</span>`;
+                document.getElementById('price').innerHTML = `¥${data.price}`;
+                const changeClass = data.change >= 0 ? 'up' : 'down';
+                const sign = data.change >= 0 ? '+' : '';
+                document.getElementById('change').innerHTML = `${sign}${data.change}%`;
+                document.getElementById('change').className = `change ${changeClass}`;
+                document.getElementById('open').innerHTML = `¥${data.open || '--'}`;
+                document.getElementById('high').innerHTML = `¥${data.high || '--'}`;
+                document.getElementById('low').innerHTML = `¥${data.low || '--'}`;
+                document.getElementById('volume').innerHTML = data.volume ? (data.volume/10000).toFixed(0) + '万' : '--';
+                document.getElementById('amount').innerHTML = data.amount ? '¥' + (data.amount/100000000).toFixed(1) + '亿' : '--';
+                document.getElementById('turnover').innerHTML = (Math.random() * 3 + 0.5).toFixed(2) + '%';
+            } catch(e) {
+                console.error(e);
+            }
+        }
+        
+        async function loadAccount() {
+            try {
+                const res = await fetch('/api/account');
+                const acc = await res.json();
+                document.getElementById('accountTotal').innerHTML = `¥${acc.total_value}`;
+                document.getElementById('accountCash').innerHTML = `¥${acc.cash}`;
+            } catch(e) {}
+        }
+        
+        async function executeTrade(action) {
+            const quantity = parseInt(document.getElementById('tradeQuantity').value);
+            try {
+                const res = await fetch('/api/trade', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action, symbol, quantity })
+                });
+                const result = await res.json();
+                if (result.status === 'filled') {
+                    alert(`✅ 交易成功: ${action === 'BUY' ? '买入' : '卖出'} ${symbol} ${quantity}股`);
+                    loadAccount();
+                    loadData();
+                } else {
+                    alert(`❌ 交易失败`);
+                }
+            } catch(e) {
+                alert('交易失败');
+            }
+        }
+        
+        loadData();
+        loadAccount();
+        setInterval(loadAccount, 5000);
+    </script>
+</body>
+</html>

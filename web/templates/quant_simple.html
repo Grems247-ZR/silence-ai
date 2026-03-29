@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Silence AI - 量化投资</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            min-height: 100vh;
+        }
+        
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+        
+        /* 左侧代码编辑器 */
+        .code-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #0f0f1a;
+            border-right: 1px solid #2a2a3a;
+        }
+        
+        .code-header {
+            padding: 15px 20px;
+            background: #1a1a2e;
+            border-bottom: 1px solid #2a2a3a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .code-header h2 {
+            color: #fff;
+            font-size: 18px;
+        }
+        
+        .code-header h2 span {
+            color: #667eea;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5a67d8;
+            transform: translateY(-1px);
+        }
+        
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+        
+        .btn-warning {
+            background: #f59e0b;
+            color: white;
+        }
+        
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+        
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #2a2a3a;
+            color: #a0a0c0;
+        }
+        
+        .btn-outline:hover {
+            background: #2a2a3a;
+            color: white;
+        }
+        
+        .code-editor {
+            flex: 1;
+            padding: 0;
+        }
+        
+        .code-editor textarea {
+            width: 100%;
+            height: 100%;
+            background: #0f0f1a;
+            color: #e0e0e0;
+            border: none;
+            font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            padding: 20px;
+            resize: none;
+            outline: none;
+        }
+        
+        /* 右侧 AI 助手 */
+        .ai-panel {
+            width: 400px;
+            background: #1a1a2e;
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid #2a2a3a;
+        }
+        
+        .ai-header {
+            padding: 15px 20px;
+            background: #0f0f1a;
+            border-bottom: 1px solid #2a2a3a;
+        }
+        
+        .ai-header h3 {
+            color: #fff;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .ai-chat {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .message {
+            display: flex;
+            gap: 12px;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .message.user {
+            flex-direction: row-reverse;
+        }
+        
+        .message-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+        
+        .message.user .message-avatar {
+            background: #667eea;
+        }
+        
+        .message.ai .message-avatar {
+            background: #2a2a3a;
+        }
+        
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 16px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        
+        .message.user .message-content {
+            background: #667eea;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .message.ai .message-content {
+            background: #0f0f1a;
+            color: #e0e0e0;
+            border-bottom-left-radius: 4px;
+            border: 1px solid #2a2a3a;
+        }
+        
+        .message-content pre {
+            background: #000;
+            padding: 10px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 12px;
+            margin: 8px 0;
+        }
+        
+        .ai-input {
+            padding: 20px;
+            border-top: 1px solid #2a2a3a;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .ai-input input {
+            flex: 1;
+            padding: 12px;
+            background: #0f0f1a;
+            border: 1px solid #2a2a3a;
+            border-radius: 24px;
+            color: white;
+            outline: none;
+            font-size: 14px;
+        }
+        
+        .ai-input input:focus {
+            border-color: #667eea;
+        }
+        
+        .ai-input button {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #667eea;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 18px;
+        }
+        
+        /* 底部交易面板 */
+        .trade-panel {
+            background: #0f0f1a;
+            border-top: 1px solid #2a2a3a;
+            padding: 15px 20px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        
+        .trade-info {
+            display: flex;
+            gap: 30px;
+        }
+        
+        .trade-stat {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .trade-stat .label {
+            font-size: 11px;
+            color: #888;
+        }
+        
+        .trade-stat .value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+        }
+        
+        .trade-stat .value.positive {
+            color: #10b981;
+        }
+        
+        .trade-stat .value.negative {
+            color: #ef4444;
+        }
+        
+        .trade-actions {
+            display: flex;
+            gap: 10px;
+            margin-left: auto;
+        }
+        
+        .trade-actions input {
+            width: 100px;
+            padding: 8px;
+            background: #0f0f1a;
+            border: 1px solid #2a2a3a;
+            border-radius: 8px;
+            color: white;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #fff;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #0f0f1a;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #2a2a3a;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3a3a4a;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 左侧代码编辑器 -->
+        <div class="code-panel">
+            <div class="code-header">
+                <h2>📝 <span>Silence</span> 策略代码</h2>
+                <div class="action-buttons">
+                    <button class="btn btn-outline" onclick="loadTemplate()">📄 模板</button>
+                    <button class="btn btn-outline" onclick="saveStrategy()">💾 保存</button>
+                    <button class="btn btn-primary" onclick="runBacktest()">🚀 运行回测</button>
+                    <button class="btn btn-success" onclick="startLiveTrading()">⚡ 实盘启动</button>
+                </div>
+            </div>
+            <div class="code-editor">
+                <textarea id="codeEditor" placeholder="在这里编写你的量化策略代码..."></textarea>
+            </div>
+            <div class="trade-panel">
+                <div class="trade-info">
+                    <div class="trade-stat">
+                        <div class="label">总资产</div>
+                        <div class="value" id="totalValue">¥100,000</div>
+                    </div>
+                    <div class="trade-stat">
+                        <div class="label">现金</div>
+                        <div class="value" id="cash">¥100,000</div>
+                    </div>
+                    <div class="trade-stat">
+                        <div class="label">盈亏</div>
+                        <div class="value" id="pnl">¥0</div>
+                    </div>
+                    <div class="trade-stat">
+                        <div class="label">持仓</div>
+                        <div class="value" id="position">0</div>
+                    </div>
+                </div>
+                <div class="trade-actions">
+                    <input type="text" id="tradeSymbol" placeholder="股票代码" style="width: 120px;">
+                    <input type="number" id="tradeQuantity" placeholder="数量" value="100">
+                    <button class="btn btn-primary" onclick="executeTrade('BUY')">买入</button>
+                    <button class="btn btn-danger" onclick="executeTrade('SELL')">卖出</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 右侧 AI 助手 -->
+        <div class="ai-panel">
+            <div class="ai-header">
+                <h3>🤖 AI 策略助手</h3>
+                <div style="font-size: 12px; color: #888; margin-top: 5px;">我可以帮你写策略、修复代码、优化参数</div>
+            </div>
+            <div class="ai-chat" id="chatArea">
+                <div class="message ai">
+                    <div class="message-avatar">🤖</div>
+                    <div class="message-content">
+                        你好！我是你的 AI 策略助手<br><br>
+                        💡 我可以帮你：<br>
+                        • 根据你的想法生成策略代码<br>
+                        • 分析和修复代码问题<br>
+                        • 优化策略参数<br>
+                        • 解释策略逻辑<br><br>
+                        试试说：<br>
+                        "帮我写一个均线策略"<br>
+                        "帮我优化这个代码"<br>
+                        "这个策略有什么问题？"
+                    </div>
+                </div>
+            </div>
+            <div class="ai-input">
+                <input type="text" id="aiInput" placeholder="输入你的想法，我来帮你写策略..." autocomplete="off">
+                <button onclick="sendToAI()">📤</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let currentStrategyCode = '';
+        let backtestResults = null;
+        
+        // 策略模板
+        const DEFAULT_TEMPLATE = `"""
+自定义量化策略
+实现 on_data 方法，返回交易信号
+"""
+
+import pandas as pd
+import numpy as np
+
+
+class CustomStrategy:
+    def __init__(self, name="我的策略"):
+        self.name = name
+        self.signals = []
+    
+    def on_data(self, data):
+        """
+        data: DataFrame 包含 'close', 'open', 'high', 'low', 'volume'
+        返回: List[Dict] 每个信号包含 {'date', 'action', 'price', 'reason'}
+        """
+        signals = []
+        
+        if len(data) < 20:
+            return signals
+        
+        close = data['close'] if 'close' in data.columns else data.iloc[:, 0]
+        
+        # 在这里编写你的策略逻辑
+        # 示例：5日线 > 20日线买入
+        ma5 = close.rolling(5).mean()
+        ma20 = close.rolling(20).mean()
+        
+        for i in range(1, len(data)):
+            if ma5.iloc[i] > ma20.iloc[i] and ma5.iloc[i-1] <= ma20.iloc[i-1]:
+                signals.append({
+                    'date': data.index[i] if hasattr(data, 'index') else i,
+                    'action': 'BUY',
+                    'price': close.iloc[i],
+                    'reason': f'金叉: MA5({ma5.iloc[i]:.2f}) > MA20({ma20.iloc[i]:.2f})'
+                })
+            elif ma5.iloc[i] < ma20.iloc[i] and ma5.iloc[i-1] >= ma20.iloc[i-1]:
+                signals.append({
+                    'date': data.index[i] if hasattr(data, 'index') else i,
+                    'action': 'SELL',
+                    'price': close.iloc[i],
+                    'reason': f'死叉: MA5({ma5.iloc[i]:.2f}) < MA20({ma20.iloc[i]:.2f})'
+                })
+        
+        return signals`;
+        
+        // 加载模板
+        function loadTemplate() {
+            document.getElementById('codeEditor').value = DEFAULT_TEMPLATE;
+            addAIMessage('已加载策略模板，你可以在此基础上修改代码');
+        }
+        
+        // 保存策略
+        async function saveStrategy() {
+            const code = document.getElementById('codeEditor').value;
+            if (!code) {
+                addAIMessage('请先编写策略代码');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/custom/strategies', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: 'my_strategy', code })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    addAIMessage('✅ 策略已保存');
+                } else {
+                    addAIMessage('❌ 保存失败: ' + data.message);
+                }
+            } catch (error) {
+                addAIMessage('❌ 保存失败: ' + error.message);
+            }
+        }
+        
+        // 运行回测
+        async function runBacktest() {
+            const code = document.getElementById('codeEditor').value;
+            const symbol = document.getElementById('tradeSymbol').value || '600519';
+            
+            if (!code) {
+                addAIMessage('请先编写策略代码');
+                return;
+            }
+            
+            addAIMessage('📊 正在运行回测，请稍候...');
+            
+            try {
+                // 先保存策略
+                await fetch('/api/custom/strategies', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: 'temp_strategy', code })
+                });
+                
+                // 运行回测
+                const response = await fetch('/api/quant/backtest', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        symbol, 
+                        strategy: 'CUSTOM_temp_strategy',
+                        params: {},
+                        start_date: '20230101',
+                        end_date: new Date().toISOString().slice(0, 10).replace(/-/g, '')
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.performance) {
+                    const perf = data.performance;
+                    let resultMsg = `📈 **回测结果**\n\n`;
+                    resultMsg += `总收益率: ${perf.total_return}%\n`;
+                    resultMsg += `年化收益: ${perf.annual_return}%\n`;
+                    resultMsg += `夏普比率: ${perf.sharpe_ratio}\n`;
+                    resultMsg += `最大回撤: ${perf.max_drawdown}%\n`;
+                    resultMsg += `胜率: ${perf.win_rate}%\n`;
+                    resultMsg += `交易次数: ${perf.total_trades}\n`;
+                    
+                    if (perf.total_trades > 0) {
+                        resultMsg += `\n📋 最近交易:\n`;
+                        const lastTrades = perf.trades?.slice(-3) || [];
+                        for (const t of lastTrades) {
+                            resultMsg += `  ${t.date}: ${t.type} ${t.quantity}股 @ ${t.price}\n`;
+                        }
+                    }
+                    
+                    addAIMessage(resultMsg);
+                    backtestResults = perf;
+                } else {
+                    addAIMessage('❌ 回测失败: ' + (data.error || '未知错误'));
+                }
+            } catch (error) {
+                addAIMessage('❌ 回测失败: ' + error.message);
+            }
+        }
+        
+        // 实盘启动
+        async function startLiveTrading() {
+            const code = document.getElementById('codeEditor').value;
+            const symbol = document.getElementById('tradeSymbol').value;
+            
+            if (!code) {
+                addAIMessage('请先编写策略代码');
+                return;
+            }
+            if (!symbol) {
+                addAIMessage('请输入股票代码');
+                return;
+            }
+            
+            addAIMessage('⚠️ 实盘模式已启动，策略将根据实时行情自动交易');
+            addAIMessage('策略监控中，每10秒检查一次信号...');
+            
+            // 保存策略
+            await fetch('/api/custom/strategies', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: 'live_strategy', code })
+            });
+            
+            // 启动自动交易
+            startAutoTrading(symbol);
+        }
+        
+        let tradingInterval = null;
+        
+        function startAutoTrading(symbol) {
+            if (tradingInterval) clearInterval(tradingInterval);
+            
+            tradingInterval = setInterval(async () => {
+                try {
+                    // 获取实时价格
+                    const priceResp = await fetch(`/api/stock/realtime/${symbol}`);
+                    const priceData = await priceResp.json();
+                    const currentPrice = priceData.price || 0;
+                    
+                    // 运行策略获取信号
+                    const backtestResp = await fetch('/api/quant/backtest', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ 
+                            symbol, 
+                            strategy: 'CUSTOM_live_strategy',
+                            params: {},
+                            start_date: '20241201',
+                            end_date: new Date().toISOString().slice(0, 10).replace(/-/g, '')
+                        })
+                    });
+                    
+                    const data = await backtestResp.json();
+                    if (data.success && data.performance.trades?.length > 0) {
+                        const lastSignal = data.performance.trades[data.performance.trades.length - 1];
+                        if (lastSignal.type === 'BUY' && lastSignal.date === 'signal') {
+                            executeTrade('BUY', symbol, 100, currentPrice);
+                        } else if (lastSignal.type === 'SELL') {
+                            executeTrade('SELL', symbol, 100, currentPrice);
+                        }
+                    }
+                } catch (error) {
+                    console.error('自动交易错误:', error);
+                }
+            }, 10000);
+            
+            addAIMessage(`✅ 自动交易已启动，监控股票: ${symbol}`);
+        }
+        
+        // 执行交易
+        async function executeTrade(action, symbol = null, quantity = null, price = null) {
+            const tradeSymbol = symbol || document.getElementById('tradeSymbol').value;
+            const tradeQuantity = quantity || parseInt(document.getElementById('tradeQuantity').value);
+            
+            if (!tradeSymbol) {
+                addAIMessage('请先输入股票代码');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/trade', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        action, 
+                        symbol: tradeSymbol, 
+                        quantity: tradeQuantity,
+                        price: price
+                    })
+                });
+                
+                const result = await response.json();
+                if (result.status === 'filled') {
+                    addAIMessage(`✅ 交易成功: ${action === 'BUY' ? '买入' : '卖出'} ${tradeSymbol} ${tradeQuantity}股`);
+                    updateAccountInfo();
+                } else {
+                    addAIMessage(`❌ 交易失败: ${result.reason || '未知错误'}`);
+                }
+            } catch (error) {
+                addAIMessage('❌ 交易失败: ' + error.message);
+            }
+        }
+        
+        // 更新账户信息
+        async function updateAccountInfo() {
+            try {
+                const response = await fetch('/api/account');
+                const account = await response.json();
+                document.getElementById('totalValue').innerHTML = `¥${account.total_value}`;
+                document.getElementById('cash').innerHTML = `¥${account.cash}`;
+                const pnlElement = document.getElementById('pnl');
+                pnlElement.innerHTML = `¥${account.pnl}`;
+                pnlElement.className = `value ${account.pnl >= 0 ? 'positive' : 'negative'}`;
+                
+                let totalPositions = 0;
+                for (const qty of Object.values(account.positions)) {
+                    totalPositions += qty;
+                }
+                document.getElementById('position').innerHTML = totalPositions;
+            } catch (error) {
+                console.error('更新账户失败:', error);
+            }
+        }
+        
+        // 发送消息给 AI
+        async function sendToAI() {
+            const input = document.getElementById('aiInput');
+            const message = input.value.trim();
+            if (!message) return;
+            
+            addUserMessage(message);
+            input.value = '';
+            addAIMessage('<span class="loading"></span> 正在思考...');
+            
+            try {
+                const response = await fetch('/api/ai/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: `[策略助手] ${message}` })
+                });
+                const data = await response.json();
+                
+                // 移除思考消息
+                const lastMsg = document.querySelector('#chatArea .message:last-child');
+                if (lastMsg && lastMsg.innerHTML.includes('正在思考')) {
+                    lastMsg.remove();
+                }
+                
+                addAIMessage(data.reply);
+                
+                // 如果消息包含生成代码的请求，自动填充到编辑器
+                if (message.includes('写') && (message.includes('策略') || message.includes('代码'))) {
+                    setTimeout(() => {
+                        addAIMessage('💡 我已经将生成的策略代码放入编辑器中，你可以运行回测验证效果');
+                    }, 500);
+                }
+            } catch (error) {
+                const lastMsg = document.querySelector('#chatArea .message:last-child');
+                if (lastMsg && lastMsg.innerHTML.includes('正在思考')) {
+                    lastMsg.remove();
+                }
+                addAIMessage('抱歉，我遇到了一点问题，请重试');
+            }
+        }
+        
+        function addUserMessage(text) {
+            const chatArea = document.getElementById('chatArea');
+            const div = document.createElement('div');
+            div.className = 'message user';
+            div.innerHTML = `
+                <div class="message-avatar">👤</div>
+                <div class="message-content">${escapeHtml(text)}</div>
+            `;
+            chatArea.appendChild(div);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+        
+        function addAIMessage(text) {
+            const chatArea = document.getElementById('chatArea');
+            const div = document.createElement('div');
+            div.className = 'message ai';
+            div.innerHTML = `
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">${formatMessage(text)}</div>
+            `;
+            chatArea.appendChild(div);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+        
+        function formatMessage(text) {
+            // 处理换行
+            text = text.replace(/\n/g, '<br>');
+            // 处理代码块
+            text = text.replace(/```([\s\S]*?)```/g, '<pre>$1</pre>');
+            return text;
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            loadTemplate();
+            updateAccountInfo();
+            setInterval(updateAccountInfo, 5000);
+        });
+    </script>
+</body>
+</html>

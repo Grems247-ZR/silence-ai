@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>实盘接入指南 - Silence AI</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f0f1a;
+            color: #e0e0e0;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header {
+            background: #1a1a2e;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .header h1 { font-size: 28px; margin-bottom: 10px; }
+        .header h1 span { color: #667eea; }
+        .card {
+            background: #1a1a2e;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid #2a2a3a;
+        }
+        .card-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+            padding-left: 12px;
+        }
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .comparison-table th, .comparison-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #2a2a3a;
+        }
+        .comparison-table th {
+            background: #0f0f1a;
+            color: #888;
+            font-weight: normal;
+        }
+        .badge-free { background: #10b981; padding: 2px 8px; border-radius: 12px; font-size: 11px; }
+        .badge-paid { background: #f59e0b; padding: 2px 8px; border-radius: 12px; font-size: 11px; }
+        .badge-pro { background: #ef4444; padding: 2px 8px; border-radius: 12px; font-size: 11px; }
+        .warning {
+            background: rgba(239, 68, 68, 0.2);
+            border-left: 4px solid #ef4444;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        .step {
+            display: flex;
+            margin-bottom: 20px;
+            align-items: flex-start;
+        }
+        .step-number {
+            width: 40px;
+            height: 40px;
+            background: #667eea;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+        .step-content { flex: 1; }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-primary:hover { background: #5a67d8; }
+        .btn-outline { background: transparent; border: 1px solid #2a2a3a; color: #a0a0c0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 <span>Silence AI</span> 实盘接入指南</h1>
+            <p>选择适合你的交易方案，从模拟到实盘，一步到位</p>
+        </div>
+        
+        <div class="warning">
+            ⚠️ 重要提示：实盘交易涉及真实资金，请务必充分了解风险后再进行操作！
+        </div>
+        
+        <div class="card">
+            <div class="card-title">📊 方案对比</div>
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>方案</th>
+                        <th>资金性质</th>
+                        <th>成本/门槛</th>
+                        <th>自动化程度</th>
+                        <th>适合人群</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>内置模拟</strong></td>
+                        <td><span class="badge-free">虚拟</span></td>
+                        <td>￥0</td>
+                        <td>极高</td>
+                        <td>新手测试策略</td>
+                    </tr>
+                    <tr>
+                        <td><strong>同花顺模拟</strong></td>
+                        <td><span class="badge-free">虚拟</span></td>
+                        <td>￥0</td>
+                        <td>高 (需模拟登录)</td>
+                        <td>验证算法真实性</td>
+                    </tr>
+                    <tr>
+                        <td><strong>券商 QMT/PTrade</strong></td>
+                        <td><span class="badge-pro">真实</span></td>
+                        <td>资产 ≥ 50万</td>
+                        <td>原生极速</td>
+                        <td>专业投资者/机构</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">🔑 如何获取真实 API 权限？</div>
+            <div class="step">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <strong>开户</strong>
+                    <p>联系支持量化接口的券商（如：华泰证券、国金证券、中信证券）</p>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <strong>入金</strong>
+                    <p>通常需要维持日均资产 50w 以上才能开通 QMT/PTrade 权限</p>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <strong>申请</strong>
+                    <p>填写《量化交易权限申请表》，获取 QMT 或 PTrade 终端登录账号</p>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <strong>配置</strong>
+                    <p>在 Silence AI 设置面板输入券商提供的 API 路径或 Token</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">🛡️ 专业提示</div>
+            <div class="warning" style="background: rgba(102, 126, 234, 0.1); border-left-color: #667eea;">
+                <strong>关于“免费实盘”的真相</strong><br><br>
+                国内没有完全免费的真正实盘 API。我们坚决不采用以下危险做法：<br>
+                ❌ 爬虫模拟登录下单（会被风控封号）<br>
+                ❌ 网页自动化交易（延迟高、不稳定）<br>
+                ❌ 第三方黑盒接口（资金安全无保障）<br><br>
+                ✅ Silence AI 仅对接合规券商官方 API，确保资金安全和交易稳定。
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">📞 支持的券商列表</div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px;">
+                <div style="padding: 10px; background: #0f0f1a; border-radius: 8px;">✅ 华泰证券</div>
+                <div style="padding: 10px; background: #0f0f1a; border-radius: 8px;">✅ 国金证券</div>
+                <div style="padding: 10px; background: #0f0f1a; border-radius: 8px;">✅ 中信证券</div>
+                <div style="padding: 10px; background: #0f0f1a; border-radius: 8px;">✅ 招商证券</div>
+                <div style="padding: 10px; background: #0f0f1a; border-radius: 8px;">✅ 广发证券</div>
+                <div style="padding: 10px; background: #0f0f1a; border-radius: 8px;">✅ 国泰君安</div>
+            </div>
+        </div>
+        
+        <div style="display: flex; gap: 15px; justify-content: center;">
+            <a href="/" class="btn btn-primary">🏠 返回首页</a>
+            <a href="/live" class="btn btn-outline">⚡ 开始配置实盘</a>
+        </div>
+    </div>
+</body>
+</html>

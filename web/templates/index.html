@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Silence AI - 量化投资平台</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=JetBrains+Mono:wght@400;500&family=Orbitron:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --bg: #0a0c12;
+            --bg-card: #11131c;
+            --border: #1e2130;
+            --border-light: #252a3a;
+            --accent: #8b5cf6;
+            --accent-glow: rgba(139, 92, 246, 0.12);
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #8a8f9e;
+            --text-tertiary: #4a4f62;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --font-mono: 'JetBrains Mono', 'Monaco', monospace;
+        }
+        
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg);
+            color: var(--text-primary);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: radial-gradient(circle at 1px 1px, rgba(139, 92, 246, 0.03) 1px, transparent 1px);
+            background-size: 32px 32px;
+            pointer-events: none;
+        }
+        
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(10, 12, 18, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 32px;
+            height: 60px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            font-family: 'Orbitron', monospace;
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            background: linear-gradient(135deg, #5b8cff, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .nav { display: flex; gap: 8px; }
+        .nav a {
+            padding: 6px 14px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        .nav a:hover { color: var(--text-primary); background: var(--bg-card); }
+        
+        .container { max-width: 1440px; margin: 0 auto; padding: 28px 32px; }
+        
+        /* 顶部资产栏 */
+        .assets {
+            display: flex;
+            gap: 48px;
+            margin-bottom: 40px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--border);
+        }
+        .asset-item { flex: 1; }
+        .asset-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-tertiary);
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+        .asset-value {
+            font-size: 28px;
+            font-weight: 600;
+            color: var(--text-primary);
+            letter-spacing: -0.02em;
+        }
+        .asset-value.positive { color: var(--danger); }
+        .asset-value.negative { color: var(--success); }
+        
+        /* 三列网格 */
+        .three-col {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr 1fr;
+            gap: 28px;
+        }
+        
+        .card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        .card-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+        .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            letter-spacing: 0.3px;
+        }
+        .card-content { padding: 20px; }
+        
+        /* ========== 智能推荐列表 ========== */
+        .stock-list { display: flex; flex-direction: column; gap: 4px; }
+        .stock-item {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .stock-item:last-child { border-bottom: none; }
+        .stock-item:hover { background: rgba(255,255,255,0.02); margin: 0 -8px; padding: 12px 8px; border-radius: 8px; }
+        
+        .stock-info { flex: 1; }
+        .stock-name-row {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+        .stock-code { font-size: 14px; font-weight: 600; color: var(--accent); }
+        .stock-name { font-size: 12px; color: var(--text-tertiary); }
+        .stock-price { font-size: 16px; font-weight: 600; margin-bottom: 2px; }
+        .stock-change { font-size: 12px; }
+        .stock-change.up { color: var(--danger); }
+        .stock-change.down { color: var(--success); }
+        
+        .stock-score {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-tertiary);
+            background: var(--accent-glow);
+            padding: 4px 8px;
+            border-radius: 20px;
+        }
+        
+        .stock-reason {
+            font-size: 11px;
+            color: var(--text-tertiary);
+            margin-top: 6px;
+        }
+        
+        /* 迷你分时图 - 高清 */
+        .trend-container {
+            width: 100%;
+            height: 60px;
+            margin: 8px 0;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .trend-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        
+        .stock-actions { display: none; gap: 8px; }
+        .stock-item:hover .stock-actions { display: flex; }
+        
+        .btn-icon {
+            padding: 4px 10px;
+            font-size: 11px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+        .btn-buy-icon { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+        .btn-buy-icon:hover { background: var(--danger); color: white; }
+        .btn-sell-icon { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+        .btn-sell-icon:hover { background: var(--success); color: white; }
+        
+        /* ========== 代码编辑器区域 ========== */
+        .editor-tabs {
+            display: flex;
+            gap: 4px;
+            padding: 0 20px;
+            border-bottom: 1px solid var(--border);
+        }
+        .editor-tab {
+            padding: 12px 16px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-tertiary);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        .editor-tab:hover { color: var(--text-secondary); }
+        .editor-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+        
+        .code-area {
+            background: #0a0c10;
+            padding: 16px;
+        }
+        .code-editor {
+            width: 100%;
+            min-height: 280px;
+            background: transparent;
+            border: none;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            line-height: 1.6;
+            color: #e2e8f0;
+            resize: vertical;
+            outline: none;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), #c084fc);
+            border: none;
+            padding: 10px 24px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3); }
+        .btn-ghost {
+            background: transparent;
+            border: 1px solid var(--border-light);
+            padding: 9px 20px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+        
+        /* 回测结果 */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .metric {
+            text-align: center;
+            padding: 12px;
+            background: rgba(255,255,255,0.02);
+            border-radius: 12px;
+        }
+        .metric-value {
+            font-size: 20px;
+            font-weight: 600;
+            font-family: var(--font-mono);
+            color: var(--accent);
+        }
+        .metric-label {
+            font-size: 11px;
+            color: var(--text-tertiary);
+            margin-top: 4px;
+        }
+        
+        /* 右侧工具集 */
+        .form-group { margin-bottom: 20px; }
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-tertiary);
+            margin-bottom: 6px;
+        }
+        .form-input {
+            width: 100%;
+            padding: 12px 14px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            font-size: 13px;
+            color: var(--text-primary);
+            transition: all 0.2s;
+        }
+        .form-input:focus { outline: none; border-color: var(--accent); background: rgba(139, 92, 246, 0.05); }
+        .form-input::placeholder { color: var(--text-tertiary); }
+        
+        select.form-input { cursor: pointer; }
+        
+        .trade-btn {
+            width: 100%;
+            background: linear-gradient(135deg, var(--accent), #c084fc);
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 8px;
+        }
+        .trade-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3); }
+        
+        .tool-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        .tool-tab {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-tertiary);
+            cursor: pointer;
+            padding: 4px 0;
+            transition: all 0.2s;
+        }
+        .tool-tab:hover { color: var(--text-secondary); }
+        .tool-tab.active { color: var(--accent); border-bottom: 2px solid var(--accent); margin-bottom: -13px; }
+        
+        .saved-strategies { max-height: 280px; overflow-y: auto; }
+        .saved-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .saved-name { font-size: 13px; font-weight: 500; }
+        .saved-date { font-size: 10px; color: var(--text-tertiary); margin-top: 2px; }
+        .saved-actions { display: flex; gap: 8px; }
+        
+        .result-box {
+            margin-top: 16px;
+            padding: 16px;
+            background: rgba(255,255,255,0.02);
+            border-radius: 12px;
+            font-size: 13px;
+        }
+        
+        @media (max-width: 1100px) {
+            .three-col { grid-template-columns: 1fr; gap: 20px; }
+            .assets { gap: 24px; flex-wrap: wrap; }
+            .asset-value { font-size: 22px; }
+        }
+        
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: var(--bg-card); }
+        ::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">SILENCE AI</div>
+        <div class="nav">
+            <a href="/">首页</a>
+            <a href="/kline/600519">K线图</a>
+            <a href="/live-guide">实盘指南</a>
+        </div>
+    </div>
+    
+    <div class="container">
+        <!-- 顶部资产栏 -->
+        <div class="assets">
+            <div class="asset-item">
+                <div class="asset-label">总资产</div>
+                <div class="asset-value" id="totalValue">¥100,000</div>
+            </div>
+            <div class="asset-item">
+                <div class="asset-label">现金</div>
+                <div class="asset-value" id="cash">¥100,000</div>
+            </div>
+            <div class="asset-item">
+                <div class="asset-label">盈亏</div>
+                <div class="asset-value" id="pnl">¥0</div>
+            </div>
+            <div class="asset-item">
+                <div class="asset-label">收益率</div>
+                <div class="asset-value" id="pnlPercent">0%</div>
+            </div>
+        </div>
+        
+        <!-- 三列主内容 -->
+        <div class="three-col">
+            <!-- 左侧：智能推荐 -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">智能推荐</div>
+                </div>
+                <div class="card-content">
+                    <div id="recommendList" class="stock-list">
+                        <div style="text-align: center; padding: 40px; color: var(--text-tertiary);">加载中...</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 中间：量化策略编辑器 -->
+            <div class="card">
+                <div class="editor-tabs">
+                    <div class="editor-tab active" data-editor="code">策略代码</div>
+                    <div class="editor-tab" data-editor="backtest">回测结果</div>
+                    <div class="editor-tab" data-editor="trades">交易记录</div>
+                    <div class="editor-tab" data-editor="library">策略库</div>
+                </div>
+                
+                <div id="codePanel" class="code-area">
+                    <textarea id="strategyCode" class="code-editor" spellcheck="false"># 双均线策略
+def initialize(context):
+    context.fast_ma = 5
+    context.slow_ma = 20
+    context.position_size = 100
+
+def handle_data(context, data):
+    close = data['close']
+    if len(close) < context.slow_ma:
+        return {'action': 'HOLD'}
+    
+    ma_fast = close.rolling(context.fast_ma).mean()
+    ma_slow = close.rolling(context.slow_ma).mean()
+    
+    if ma_fast.iloc[-1] > ma_slow.iloc[-1]:
+        return {'action': 'BUY', 'quantity': context.position_size}
+    elif ma_fast.iloc[-1] < ma_slow.iloc[-1]:
+        return {'action': 'SELL', 'quantity': context.position_size}
+    return {'action': 'HOLD'}</textarea>
+                    <div class="action-buttons">
+                        <button class="btn-primary" onclick="runCustomBacktest()">▶ 运行回测</button>
+                        <button class="btn-ghost" onclick="saveCurrentStrategy()">💾 保存</button>
+                        <button class="btn-ghost" onclick="loadTemplate()">📄 模板</button>
+                    </div>
+                </div>
+                
+                <div id="backtestPanel" style="display: none; padding: 20px;">
+                    <div id="backtestMetrics" class="metrics-grid"></div>
+                    <div id="backtestDetails" style="text-align: center; font-size: 12px; color: var(--text-tertiary);"></div>
+                </div>
+                
+                <div id="tradesPanel" style="display: none; padding: 20px;">
+                    <div id="tradesList" style="max-height: 300px; overflow-y: auto;"></div>
+                </div>
+                
+                <div id="libraryPanel" style="display: none; padding: 20px;">
+                    <div style="display: flex; gap: 10px; margin-bottom: 16px;">
+                        <input type="text" id="newStrategyName" class="form-input" placeholder="策略名称" style="flex:1;">
+                        <button class="btn-ghost" onclick="saveCurrentStrategy()">保存当前</button>
+                    </div>
+                    <div id="strategyList" class="saved-strategies">
+                        <div style="text-align: center; padding: 20px;">加载中...</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 右侧：工具集 -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">工具集</div>
+                </div>
+                <div class="card-content">
+                    <div class="tool-tabs">
+                        <div class="tool-tab active" data-tool="trade">交易</div>
+                        <div class="tool-tab" data-tool="position">仓位</div>
+                        <div class="tool-tab" data-tool="portfolio">组合</div>
+                        <div class="tool-tab" data-tool="compare">对比</div>
+                    </div>
+                    
+                    <div id="tradePanel">
+                        <div class="form-group">
+                            <label class="form-label">股票代码</label>
+                            <input type="text" id="tradeSymbol" class="form-input" placeholder="如: 600519">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">操作</label>
+                            <select id="tradeAction" class="form-input">
+                                <option value="BUY">买入</option>
+                                <option value="SELL">卖出</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">数量</label>
+                            <input type="number" id="tradeQuantity" class="form-input" value="100">
+                        </div>
+                        <button class="trade-btn" onclick="doTrade()">执行交易</button>
+                    </div>
+                    
+                    <div id="positionPanel" style="display: none;">
+                        <div class="form-group"><label class="form-label">股票代码</label><input type="text" id="posSymbol" class="form-input" value="600519"></div>
+                        <div class="form-group"><label class="form-label">当前价格</label><input type="number" id="posPrice" class="form-input" value="100"></div>
+                        <div class="form-group"><label class="form-label">胜率信心 (%)</label><input type="number" id="winRate" class="form-input" value="55"></div>
+                        <div class="form-group"><label class="form-label">盈亏比</label><input type="number" id="winLossRatio" class="form-input" value="2"></div>
+                        <button class="btn-primary" style="width:100%" onclick="calculatePosition()">计算建议仓位</button>
+                        <div id="positionResult" class="result-box" style="margin-top: 16px;"></div>
+                    </div>
+                    
+                    <div id="portfolioPanel" style="display: none;">
+                        <div class="form-group"><label class="form-label">股票代码（逗号分隔）</label><input type="text" id="portfolioSymbols" class="form-input" value="600519,000858,002594"></div>
+                        <div class="form-group"><label class="form-label">策略</label><select id="portfolioStrategy" class="form-input"><option value="MA">双均线</option><option value="RSI">RSI</option></select></div>
+                        <button class="btn-primary" style="width:100%" onclick="runPortfolioBacktest()">运行组合回测</button>
+                        <div id="portfolioResult" class="result-box" style="margin-top: 16px;"></div>
+                    </div>
+                    
+                    <div id="comparePanel" style="display: none;">
+                        <div class="form-group"><label class="form-label">股票代码</label><input type="text" id="compareSymbol" class="form-input" value="600519"></div>
+                        <div class="form-group"><label class="form-label">对比策略</label>
+                            <div style="display: flex; gap: 16px; margin-top: 8px;">
+                                <label><input type="checkbox" value="MA" checked> 双均线</label>
+                                <label><input type="checkbox" value="RSI" checked> RSI</label>
+                            </div>
+                        </div>
+                        <button class="btn-primary" style="width:100%" onclick="runStrategyCompare()">开始对比</button>
+                        <div id="compareResult" class="result-box" style="margin-top: 16px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // ============================================================
+        // 分时图绘制函数 - 高清版
+        // ============================================================
+        function generateTrendData(basePrice, changePercent) {
+            const points = 50;
+            const data = [];
+            let price = basePrice;
+            const trend = changePercent / 100;
+            
+            for (let i = 0; i < points; i++) {
+                let change = 0;
+                if (i < 10) change = (Math.random() - 0.5) * 0.003 + trend * 0.3;
+                else if (i < 35) change = (Math.random() - 0.5) * 0.002 + trend * 0.5;
+                else change = (Math.random() - 0.5) * 0.004 + trend * 0.2;
+                price = price * (1 + change);
+                data.push(price);
+            }
+            return data;
+        }
+        
+        function drawHighResTrend(canvas, data, isUp) {
+            if (!canvas || !data || data.length === 0) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+            
+            // 设置 canvas 实际分辨率（高清）
+            const dpr = window.devicePixelRatio || 2;
+            canvas.width = w * dpr;
+            canvas.height = h * dpr;
+            canvas.style.width = w + 'px';
+            canvas.style.height = h + 'px';
+            
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            
+            ctx.clearRect(0, 0, w, h);
+            
+            const minPrice = Math.min(...data);
+            const maxPrice = Math.max(...data);
+            const range = maxPrice - minPrice;
+            if (range === 0) return;
+            
+            const stepX = w / (data.length - 1);
+            const points = [];
+            for (let i = 0; i < data.length; i++) {
+                const x = i * stepX;
+                const y = h - ((data[i] - minPrice) / range) * h;
+                points.push({ x, y });
+            }
+            
+            const color = isUp ? '#ef4444' : '#10b981';
+            
+            // 渐变填充
+            const gradient = ctx.createLinearGradient(0, 0, 0, h);
+            gradient.addColorStop(0, color + '40');
+            gradient.addColorStop(1, color + '08');
+            
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, h);
+            for (const p of points) ctx.lineTo(p.x, p.y);
+            ctx.lineTo(points[points.length-1].x, h);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            
+            // 主折线
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length; i++) {
+                ctx.lineTo(points[i].x, points[i].y);
+            }
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+            
+            // 均线
+            const maPeriod = 5;
+            const maPoints = [];
+            for (let i = 0; i < points.length; i++) {
+                let sum = 0, count = 0;
+                for (let j = Math.max(0, i - maPeriod + 1); j <= i; j++) {
+                    sum += points[j].y;
+                    count++;
+                }
+                maPoints.push({ x: points[i].x, y: sum / count });
+            }
+            
+            ctx.beginPath();
+            ctx.moveTo(maPoints[0].x, maPoints[0].y);
+            for (let i = 1; i < maPoints.length; i++) {
+                ctx.lineTo(maPoints[i].x, maPoints[i].y);
+            }
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+        }
+        
+        // ============================================================
+        // 标签页切换
+        // ============================================================
+        document.querySelectorAll('.editor-tab').forEach(tab => {
+            tab.onclick = () => {
+                document.querySelectorAll('.editor-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                const target = tab.dataset.editor;
+                document.getElementById('codePanel').style.display = target === 'code' ? 'block' : 'none';
+                document.getElementById('backtestPanel').style.display = target === 'backtest' ? 'block' : 'none';
+                document.getElementById('tradesPanel').style.display = target === 'trades' ? 'block' : 'none';
+                document.getElementById('libraryPanel').style.display = target === 'library' ? 'block' : 'none';
+                if (target === 'library') loadStrategyList();
+            };
+        });
+        
+        document.querySelectorAll('.tool-tab').forEach(tab => {
+            tab.onclick = () => {
+                document.querySelectorAll('.tool-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                const target = tab.dataset.tool;
+                document.getElementById('tradePanel').style.display = target === 'trade' ? 'block' : 'none';
+                document.getElementById('positionPanel').style.display = target === 'position' ? 'block' : 'none';
+                document.getElementById('portfolioPanel').style.display = target === 'portfolio' ? 'block' : 'none';
+                document.getElementById('comparePanel').style.display = target === 'compare' ? 'block' : 'none';
+            };
+        });
+        
+        // ============================================================
+        // 基础功能
+        // ============================================================
+        async function loadAccount() {
+            try {
+                const res = await fetch('/api/account');
+                const acc = await res.json();
+                document.getElementById('totalValue').innerHTML = `¥${acc.total_value}`;
+                document.getElementById('cash').innerHTML = `¥${acc.cash}`;
+                const pnl = document.getElementById('pnl');
+                pnl.innerHTML = `¥${acc.pnl}`;
+                pnl.className = `asset-value ${acc.pnl >= 0 ? 'positive' : 'negative'}`;
+                const pnlPercent = document.getElementById('pnlPercent');
+                pnlPercent.innerHTML = `${acc.pnl_percent >= 0 ? '+' : ''}${acc.pnl_percent}%`;
+                pnlPercent.className = `asset-value ${acc.pnl_percent >= 0 ? 'positive' : 'negative'}`;
+            } catch(e) {}
+        }
+        
+        async function loadRecommendations() {
+            try {
+                const res = await fetch('/api/stock/intelligent');
+                const data = await res.json();
+                if (data.success && data.recommendations) displayRecommendations(data.recommendations);
+            } catch(e) { console.error(e); }
+        }
+        
+        function displayRecommendations(stocks) {
+            const container = document.getElementById('recommendList');
+            let html = '';
+            for (const s of stocks.slice(0, 8)) {
+                const changeClass = s.change >= 0 ? 'up' : 'down';
+                const changeSign = s.change >= 0 ? '+' : '';
+                const canvasId = `trend_${s.symbol}`;
+                html += `
+                    <div class="stock-item" onclick="goToStockDetail('${s.symbol}')">
+                        <div class="stock-info">
+                            <div class="stock-name-row">
+                                <span class="stock-code">${s.symbol}</span>
+                                <span class="stock-name">${s.name}</span>
+                            </div>
+                            <div class="stock-price">¥${s.price}</div>
+                            <div class="stock-change ${changeClass}">${changeSign}${s.change}%</div>
+                            <div class="trend-container">
+                                <canvas id="${canvasId}" class="trend-canvas"></canvas>
+                            </div>
+                            <div class="stock-reason">💡 ${s.reason || '技术形态良好'}</div>
+                        </div>
+                        <div class="stock-score">${s.score}分</div>
+                        <div class="stock-actions">
+                            <button class="btn-icon btn-buy-icon" onclick="event.stopPropagation(); quickBuy('${s.symbol}')">买入</button>
+                            <button class="btn-icon btn-sell-icon" onclick="event.stopPropagation(); quickSell('${s.symbol}')">卖出</button>
+                        </div>
+                    </div>
+                `;
+            }
+            container.innerHTML = html;
+            
+            // 绘制分时图
+            setTimeout(() => {
+                for (const s of stocks.slice(0, 8)) {
+                    const canvas = document.getElementById(`trend_${s.symbol}`);
+                    if (canvas) {
+                        const trendData = generateTrendData(s.price, s.change);
+                        drawHighResTrend(canvas, trendData, s.change >= 0);
+                    }
+                }
+            }, 50);
+        }
+        
+        function goToStockDetail(symbol) { window.open('/stock/' + symbol, '_blank'); }
+        function quickBuy(s) { document.getElementById('tradeSymbol').value = s; document.getElementById('tradeAction').value = 'BUY'; doTrade(); }
+        function quickSell(s) { document.getElementById('tradeSymbol').value = s; document.getElementById('tradeAction').value = 'SELL'; doTrade(); }
+        
+        async function doTrade() {
+            const symbol = document.getElementById('tradeSymbol').value;
+            const action = document.getElementById('tradeAction').value;
+            const quantity = parseInt(document.getElementById('tradeQuantity').value);
+            if (!symbol) { alert('请输入股票代码'); return; }
+            try {
+                const res = await fetch('/api/trade', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, symbol, quantity }) });
+                const result = await res.json();
+                if (result.status === 'filled') { alert(`✅ 交易成功`); loadAccount(); }
+                else { alert('交易失败'); }
+            } catch(e) { alert('交易失败'); }
+        }
+        
+        async function runCustomBacktest() {
+            const code = document.getElementById('strategyCode').value;
+            const symbol = document.getElementById('tradeSymbol').value || '600519';
+            document.getElementById('backtestMetrics').innerHTML = '<div style="text-align:center; padding:20px;">⏳ 回测运行中...</div>';
+            try {
+                const res = await fetch('/api/quant/custom/backtest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ symbol, code }) });
+                const data = await res.json();
+                if (data.success && data.performance) {
+                    const p = data.performance;
+                    document.getElementById('backtestMetrics').innerHTML = `
+                        <div class="metric"><div class="metric-value">${p.total_return}%</div><div class="metric-label">总收益率</div></div>
+                        <div class="metric"><div class="metric-value">${p.annual_return}%</div><div class="metric-label">年化收益</div></div>
+                        <div class="metric"><div class="metric-value">${p.sharpe_ratio}</div><div class="metric-label">夏普比率</div></div>
+                        <div class="metric"><div class="metric-value">${p.max_drawdown}%</div><div class="metric-label">最大回撤</div></div>
+                        <div class="metric"><div class="metric-value">${p.win_rate}%</div><div class="metric-label">胜率</div></div>
+                        <div class="metric"><div class="metric-value">${p.profit_factor}</div><div class="metric-label">盈亏比</div></div>
+                        <div class="metric"><div class="metric-value">${p.total_trades}</div><div class="metric-label">交易次数</div></div>
+                        <div class="metric"><div class="metric-value">¥${p.final_value}</div><div class="metric-label">最终资产</div></div>
+                    `;
+                    document.getElementById('backtestDetails').innerHTML = `初始资金: ¥${p.initial_cash}`;
+                    if (p.trades && p.trades.length) {
+                        let tradesHtml = '<div style="font-size:12px;"><table style="width:100%;"><thead><tr><th>日期</th><th>操作</th><th>价格</th><th>数量</th><th>盈亏</th></tr></thead><tbody>';
+                        for (const t of p.trades.slice(-15)) {
+                            const profitColor = (t.profit||0) >= 0 ? '#ef4444' : '#10b981';
+                            tradesHtml += `<tr><td>${t.date || '-'}</td><td>${t.type}</td><td>¥${t.price}</td><td>${t.quantity}</td><td style="color:${profitColor}">¥${t.profit || 0}</td></tr>`;
+                        }
+                        tradesHtml += '</tbody></table></div>';
+                        document.getElementById('tradesList').innerHTML = tradesHtml;
+                    }
+                    document.querySelector('.editor-tab[data-editor="backtest"]').click();
+                } else { document.getElementById('backtestMetrics').innerHTML = `<div style="color: var(--danger);">❌ 回测失败</div>`; }
+            } catch(e) { document.getElementById('backtestMetrics').innerHTML = `<div style="color: var(--danger);">❌ 回测失败</div>`; }
+        }
+        
+        function loadTemplate() {
+            const template = `# 双均线策略\ndef initialize(context):\n    context.fast_ma = 5\n    context.slow_ma = 20\n    context.position_size = 100\n\ndef handle_data(context, data):\n    close = data['close']\n    if len(close) < context.slow_ma:\n        return {'action': 'HOLD'}\n    \n    ma_fast = close.rolling(context.fast_ma).mean()\n    ma_slow = close.rolling(context.slow_ma).mean()\n    \n    if ma_fast.iloc[-1] > ma_slow.iloc[-1]:\n        return {'action': 'BUY', 'quantity': context.position_size}\n    elif ma_fast.iloc[-1] < ma_slow.iloc[-1]:\n        return {'action': 'SELL', 'quantity': context.position_size}\n    return {'action': 'HOLD'}`;
+            document.getElementById('strategyCode').value = template;
+            alert('✅ 模板已加载');
+        }
+        
+        async function loadStrategyList() {
+            try {
+                const res = await fetch('/api/strategies');
+                const data = await res.json();
+                if (data.success && data.strategies) {
+                    const container = document.getElementById('strategyList');
+                    if (data.strategies.length === 0) { container.innerHTML = '<div style="text-align: center;">暂无保存的策略</div>'; return; }
+                    let html = '';
+                    for (const s of data.strategies) {
+                        html += `<div class="saved-item"><div><div class="saved-name">${escapeHtml(s.name)}</div><div class="saved-date">${s.updated_at ? new Date(s.updated_at).toLocaleDateString() : ''}</div></div><div class="saved-actions"><button class="btn-icon" style="background:var(--accent-glow);color:var(--accent);" onclick="loadStrategy('${escapeHtml(s.name)}')">加载</button><button class="btn-icon" style="background:rgba(239,68,68,0.15);color:var(--danger);" onclick="deleteStrategy('${escapeHtml(s.name)}')">删除</button></div></div>`;
+                    }
+                    container.innerHTML = html;
+                }
+            } catch(e) { console.error(e); }
+        }
+        
+        async function saveCurrentStrategy() {
+            const name = document.getElementById('newStrategyName').value.trim();
+            const code = document.getElementById('strategyCode').value;
+            if (!name) { alert('请输入策略名称'); return; }
+            try {
+                const res = await fetch('/api/strategies', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, code }) });
+                const data = await res.json();
+                if (data.success) { alert(`✅ 策略 "${name}" 保存成功`); document.getElementById('newStrategyName').value = ''; loadStrategyList(); }
+                else { alert('保存失败'); }
+            } catch(e) { alert('保存失败'); }
+        }
+        
+        async function loadStrategy(name) {
+            try {
+                const res = await fetch(`/api/strategies/${encodeURIComponent(name)}`);
+                const data = await res.json();
+                if (data.success && data.strategy) { document.getElementById('strategyCode').value = data.strategy.code; alert(`✅ 已加载策略 "${name}"`); document.querySelector('.editor-tab[data-editor="code"]').click(); }
+                else { alert('加载失败'); }
+            } catch(e) { alert('加载失败'); }
+        }
+        
+        async function deleteStrategy(name) {
+            if (!confirm(`确定删除 "${name}"？`)) return;
+            try {
+                const res = await fetch(`/api/strategies/${encodeURIComponent(name)}`, { method: 'DELETE' });
+                const data = await res.json();
+                if (data.success) { alert(`✅ 已删除 "${name}"`); loadStrategyList(); }
+                else { alert('删除失败'); }
+            } catch(e) { alert('删除失败'); }
+        }
+        
+        function calculatePosition() {
+            const capital = 100000;
+            const price = parseFloat(document.getElementById('posPrice').value);
+            const winRate = parseFloat(document.getElementById('winRate').value) / 100;
+            const winLossRatio = parseFloat(document.getElementById('winLossRatio').value);
+            const kelly = (winRate * winLossRatio - (1 - winRate)) / winLossRatio;
+            const positionPct = Math.max(0, Math.min(kelly, 0.25));
+            const quantity = Math.floor(capital * positionPct / price);
+            document.getElementById('positionResult').innerHTML = `📊 凯利公式建议: ${(positionPct*100).toFixed(1)}% 仓位<br>💰 建议买入: ${quantity} 股 (约 ¥${(quantity*price).toFixed(2)})`;
+        }
+        
+        async function runPortfolioBacktest() {
+            const symbols = document.getElementById('portfolioSymbols').value.split(',').map(s => s.trim());
+            const strategy = document.getElementById('portfolioStrategy').value;
+            document.getElementById('portfolioResult').innerHTML = '⏳ 回测运行中...';
+            try {
+                const res = await fetch('/api/portfolio/backtest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ symbols, strategy, weights_type: 'equal' }) });
+                const data = await res.json();
+                if (data.success && data.performance) {
+                    const p = data.performance;
+                    document.getElementById('portfolioResult').innerHTML = `<div style="display:grid; grid-template-columns:repeat(2,1fr); gap:12px;"><div><div style="font-size:20px;color:var(--accent);">${p.total_return}%</div><div>总收益</div></div><div><div style="font-size:20px;color:var(--accent);">${p.sharpe_ratio}</div><div>夏普比率</div></div><div><div style="font-size:20px;color:var(--accent);">${p.max_drawdown}%</div><div>最大回撤</div></div><div><div style="font-size:20px;color:var(--accent);">${p.total_trades}</div><div>交易次数</div></div></div><div style="text-align:center;margin-top:12px;">初始: ¥${p.initial_cash} → 最终: ¥${p.final_value}</div>`;
+                } else { document.getElementById('portfolioResult').innerHTML = '回测失败'; }
+            } catch(e) { document.getElementById('portfolioResult').innerHTML = '回测失败'; }
+        }
+        
+        async function runStrategyCompare() {
+            const symbol = document.getElementById('compareSymbol').value;
+            const strategies = Array.from(document.querySelectorAll('#comparePanel input[type="checkbox"]:checked')).map(cb => cb.value);
+            if (strategies.length === 0) { alert('请选择策略'); return; }
+            document.getElementById('compareResult').innerHTML = '⏳ 对比中...';
+            try {
+                const res = await fetch('/api/compare/strategies', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ symbol, strategies }) });
+                const data = await res.json();
+                if (data.success && data.results) {
+                    let html = '<table style="width:100%; font-size:12px;"><thead><tr><th>策略</th><th>总收益</th><th>夏普比率</th><th>最大回撤</th><th>胜率</th></tr></thead><tbody>';
+                    for (const [name, perf] of Object.entries(data.results)) {
+                        html += `<tr><td>${name}</td><td class="${perf.total_return>=0?'positive':'negative'}">${perf.total_return}%</td><td>${perf.sharpe_ratio}</td><td class="negative">-${perf.max_drawdown}%</td><td>${perf.win_rate}%</td></tr>`;
+                    }
+                    html += '</tbody></table>';
+                    document.getElementById('compareResult').innerHTML = html;
+                } else { document.getElementById('compareResult').innerHTML = '对比失败'; }
+            } catch(e) { document.getElementById('compareResult').innerHTML = '对比失败'; }
+        }
+        
+        function escapeHtml(text) { const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
+        
+        loadRecommendations();
+        loadAccount();
+        setInterval(loadAccount, 5000);
+    </script>
+    
+    <!-- AI 形象 -->
+    <link rel="stylesheet" href="/static/css/live2d.css">
+    <script src="/static/js/live2d.js"></script>
+    <script>
+        if (typeof SilenceAvatar !== 'undefined') { SilenceAvatar.init({ defaultCharacter: 'ai_girl' }); }
+    </script>
+</body>
+</html>

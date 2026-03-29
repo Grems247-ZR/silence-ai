@@ -1,0 +1,124 @@
+/* 推荐股票样式 */
+.recommend-card {
+    background: white;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.recommend-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.recommend-title {
+    font-size: 20px;
+    font-weight: bold;
+    color: #333;
+    border-left: 4px solid #f97316;
+    padding-left: 12px;
+}
+
+.recommend-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 15px;
+}
+
+.recommend-item {
+    background: #f8f9fa;
+    border-radius: 12px;
+    padding: 15px;
+    transition: all 0.3s;
+    cursor: pointer;
+    border: 1px solid #e5e7eb;
+}
+
+.recommend-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    border-color: #f97316;
+}
+
+.item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.item-code {
+    font-weight: bold;
+    font-size: 16px;
+    color: #f97316;
+}
+
+.item-name {
+    font-size: 14px;
+    color: #666;
+}
+
+.item-score {
+    background: #f97316;
+    color: white;
+    padding: 4px 8px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.item-reason {
+    font-size: 13px;
+    color: #666;
+    margin: 10px 0;
+    line-height: 1.4;
+}
+
+.item-price {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.price {
+    font-weight: bold;
+    color: #10b981;
+}
+
+.change {
+    font-size: 12px;
+}
+
+.change.up {
+    color: #10b981;
+}
+
+.change.down {
+    color: #ef4444;
+}
+
+.rating {
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: #e5e7eb;
+}
+
+.rating.strong {
+    background: #f97316;
+    color: white;
+}
+
+.rating.buy {
+    background: #10b981;
+    color: white;
+}
+
+.rating.hold {
+    background: #f59e0b;
+    color: white;
+}

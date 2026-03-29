@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head><title>测试</title></head>
+<body>
+    <div id="list"></div>
+    <script>
+        // 直接在这里定义跳转函数
+        function goDetail(symbol) {
+            window.open('/stock/' + symbol, '_blank');
+            alert('跳转到: ' + symbol);
+        }
+        
+        // 模拟股票数据
+        const stocks = [
+            {symbol: '600519', name: '贵州茅台'},
+            {symbol: '000858', name: '五粮液'},
+            {symbol: '002594', name: '比亚迪'}
+        ];
+        
+        let html = '';
+        for (let s of stocks) {
+            html += `<div onclick="goDetail('${s.symbol}')" style="padding:15px;margin:10px;background:#333;color:white;cursor:pointer;">
+                ${s.symbol} ${s.name} - 点击跳转
+            </div>`;
+        }
+        document.getElementById('list').innerHTML = html;
+    </script>
+</body>
+</html>

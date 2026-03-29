@@ -1,0 +1,59 @@
+<!-- 量化投资主面板 -->
+<div class="quant-dashboard">
+    <!-- 策略选择与参数优化 -->
+    <div class="card">
+        <div class="card-title">🎯 量化策略库</div>
+        <div class="form-group">
+            <label>选择策略</label>
+            <select id="quantStrategy" class="form-control" onchange="loadStrategyParams()">
+                <option value="MA">双均线交叉策略 (MA)</option>
+                <option value="RSI">RSI反转策略</option>
+                <option value="MACD">MACD策略</option>
+                <option value="BOLL">布林带策略</option>
+                <option value="MEAN_REVERSION">均值回归策略</option>
+                <option value="MOMENTUM">动量策略</option>
+            </select>
+        </div>
+        
+        <div id="strategyParams" class="strategy-params-panel">
+            <div style="font-weight: bold; margin-bottom: 10px;">策略参数</div>
+            <div id="paramsContainer"></div>
+        </div>
+        
+        <div class="form-group">
+            <label>股票代码</label>
+            <input type="text" id="quantSymbol" class="form-control" placeholder="输入股票代码" readonly>
+        </div>
+        
+        <div class="form-group">
+            <label>回测周期</label>
+            <select id="backtestPeriod" class="form-control">
+                <option value="90">近3个月</option>
+                <option value="180">近6个月</option>
+                <option value="365" selected>近1年</option>
+                <option value="730">近2年</option>
+            </select>
+        </div>
+        
+        <div style="display: flex; gap: 10px;">
+            <button class="btn btn-primary" onclick="runQuantBacktest()">📊 运行回测</button>
+            <button class="btn btn-success" onclick="optimizeStrategy()">⚡ 参数优化</button>
+        </div>
+    </div>
+    
+    <!-- 绩效指标 -->
+    <div class="card">
+        <div class="card-title">📈 绩效指标</div>
+        <div id="performanceMetrics">
+            <div style="text-align: center; padding: 40px; color: #666;">
+                运行回测后显示绩效指标
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 回测结果详情 -->
+<div class="card" id="backtestDetail" style="display: none;">
+    <div class="card-title">📊 回测详情</div>
+    <div id="backtestResult"></div>
+</div>

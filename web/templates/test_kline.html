@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>测试K线按钮</title>
+</head>
+<body>
+    <h2>测试K线按钮</h2>
+    <div id="stockList"></div>
+    
+    <script>
+        // 模拟股票数据
+        const stocks = [
+            {symbol: '600519', name: '贵州茅台'},
+            {symbol: '000858', name: '五粮液'},
+            {symbol: '002594', name: '比亚迪'}
+        ];
+        
+        function viewKline(symbol) {
+            console.log('点击K线按钮:', symbol);
+            window.open(`/kline/${symbol}`, '_blank');
+            alert(`打开K线图: ${symbol}`);
+        }
+        
+        function displayStocks() {
+            const container = document.getElementById('stockList');
+            let html = '';
+            for (const stock of stocks) {
+                html += `
+                    <div style="margin: 10px; padding: 10px; border: 1px solid #ccc;">
+                        <span>${stock.symbol} ${stock.name}</span>
+                        <button onclick="viewKline('${stock.symbol}')">K线</button>
+                    </div>
+                `;
+            }
+            container.innerHTML = html;
+        }
+        
+        displayStocks();
+    </script>
+</body>
+</html>

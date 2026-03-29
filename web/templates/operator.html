@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Silence AI 操作员 - 智能量化助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+        
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+        
+        /* 侧边栏 */
+        .sidebar {
+            width: 300px;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .logo {
+            padding: 30px 20px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .logo h1 {
+            font-size: 24px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .status-panel {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #10b981;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .action-log {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        
+        .log-entry {
+            padding: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            color: #aaa;
+        }
+        
+        .log-entry.time {
+            color: #667eea;
+        }
+        
+        /* 主聊天区 */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .message.user {
+            justify-content: flex-end;
+        }
+        
+        .message.assistant {
+            justify-content: flex-start;
+        }
+        
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            line-height: 1.5;
+        }
+        
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        
+        .message.assistant .message-content {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .message.system .message-content {
+            background: rgba(0,0,0,0.5);
+            font-family: monospace;
+            font-size: 12px;
+        }
+        
+        .input-area {
+            padding: 20px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            gap: 10px;
+        }
+        
+        .input-area input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 25px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            font-size: 14px;
+            outline: none;
+        }
+        
+        .input-area input:focus {
+            border-color: #667eea;
+        }
+        
+        .input-area input::placeholder {
+            color: rgba(255,255,255,0.5);
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+        
+        .typing-indicator {
+            display: flex;
+            gap: 5px;
+            padding: 12px 16px;
+        }
+        
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.5);
+            animation: typing 1.4s infinite;
+        }
+        
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+                opacity: 0.5;
+            }
+            30% {
+                transform: translateY(-10px);
+                opacity: 1;
+            }
+        }
+        
+        .quick-actions {
+            padding: 10px 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .quick-btn {
+            padding: 6px 12px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+        
+        .quick-btn:hover {
+            background: rgba(102, 126, 234, 0.5);
+            transform: translateY(-1px);
+        }
+        
+        .step-progress {
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 10px;
+            margin: 10px 0;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        
+        .step-progress.success {
+            border-left: 3px solid #10b981;
+        }
+        
+        .step-progress.error {
+            border-left: 3px solid #ef4444;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <div class="logo">
+                <h1>🤖 Silence AI</h1>
+                <p>智能量化操作员</p>
+            </div>
+            
+            <div class="status-panel">
+                <div class="status-indicator">
+                    <div class="status-dot"></div>
+                    <span>AI 在线</span>
+                </div>
+                <div style="font-size: 12px; color: #aaa;">
+                    已执行操作: <span id="actionCount">0</span>
+                </div>
+            </div>
+            
+            <div class="action-log">
+                <div style="margin-bottom: 10px; color: #667eea;">📋 操作日志</div>
+                <div id="actionLog"></div>
+            </div>
+        </div>
+        
+        <div class="chat-area">
+            <div class="quick-actions">
+                <div class="quick-btn" onclick="sendQuickCommand('买入茅台100股')">📈 买入茅台</div>
+                <div class="quick-btn" onclick="sendQuickCommand('茅台多少钱')">💰 查询价格</div>
+                <div class="quick-btn" onclick="sendQuickCommand('我的账户')">📊 查看账户</div>
+                <div class="quick-btn" onclick="sendQuickCommand('运行均线策略')">🎯 运行策略</div>
+                <div class="quick-btn" onclick="sendQuickCommand('回测茅台均线策略')">📉 策略回测</div>
+                <div class="quick-btn" onclick="sendQuickCommand('打开浏览器')">🌐 打开浏览器</div>
+                <div class="quick-btn" onclick="sendQuickCommand('截图')">📸 截图</div>
+            </div>
+            
+            <div class="messages" id="messages">
+                <div class="message assistant">
+                    <div class="message-content">
+                        👋 你好！我是 Silence AI 操作员。<br>
+                        我可以帮你：<br>
+                        • 💰 自动交易股票<br>
+                        • 📊 分析市场行情<br>
+                        • 🎯 运行量化策略<br>
+                        • 🤖 自动化电脑操作<br>
+                        • 📁 读写文件<br>
+                        • 🌐 浏览器控制<br><br>
+                        试试说："买入茅台100股" 或 "运行均线策略"
+                    </div>
+                </div>
+            </div>
+            
+            <div class="input-area">
+                <input type="text" id="userInput" placeholder="输入你的指令..." onkeypress="if(event.key==='Enter') sendCommand()">
+                <button class="btn btn-primary" onclick="sendCommand()">发送</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let ws = null;
+        let isProcessing = false;
+        
+        // 连接 WebSocket
+        function connectWebSocket() {
+            ws = new WebSocket('ws://localhost:8765');
+            
+            ws.onopen = function() {
+                console.log('WebSocket 已连接');
+                addSystemMessage('✅ 已连接到 AI 操作员');
+            };
+            
+            ws.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                handleMessage(data);
+            };
+            
+            ws.onclose = function() {
+                console.log('WebSocket 已断开');
+                setTimeout(connectWebSocket, 3000);
+            };
+            
+            ws.onerror = function(error) {
+                console.error('WebSocket 错误:', error);
+            };
+        }
+        
+        function handleMessage(data) {
+            if (data.status === 'progress') {
+                // 显示进度
+                addStepProgress(data.step, data.result);
+            } else if (data.status === 'complete') {
+                // 完成
+                addAssistantMessage(data.result);
+                updateActionLog(data.actions);
+                isProcessing = false;
+                
+                // 更新状态
+                if (data.actions) {
+                    document.getElementById('actionCount').innerText = data.actions.length;
+                }
+            }
+        }
+        
+        function sendCommand() {
+            const input = document.getElementById('userInput');
+            const text = input.value.trim();
+            
+            if (!text || isProcessing) return;
+            
+            addUserMessage(text);
+            input.value = '';
+            isProcessing = true;
+            
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'command',
+                    input: text
+                }));
+            } else {
+                addSystemMessage('❌ 未连接到 AI 操作员，请刷新页面重试');
+                isProcessing = false;
+            }
+        }
+        
+        function sendQuickCommand(text) {
+            document.getElementById('userInput').value = text;
+            sendCommand();
+        }
+        
+        function addUserMessage(text) {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message user';
+            messageDiv.innerHTML = `<div class="message-content">${escapeHtml(text)}</div>`;
+            messagesDiv.appendChild(messageDiv);
+            scrollToBottom();
+        }
+        
+        function addAssistantMessage(text) {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message assistant';
+            messageDiv.innerHTML = `<div class="message-content">${escapeHtml(text)}</div>`;
+            messagesDiv.appendChild(messageDiv);
+            scrollToBottom();
+        }
+        
+        function addSystemMessage(text) {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message system';
+            messageDiv.innerHTML = `<div class="message-content" style="font-size: 12px;">🔧 ${escapeHtml(text)}</div>`;
+            messagesDiv.appendChild(messageDiv);
+            scrollToBottom();
+        }
+        
+        function addStepProgress(step, result) {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message system';
+            const isError = result && result.error;
+            messageDiv.innerHTML = `
+                <div class="message-content">
+                    <div class="step-progress ${isError ? 'error' : 'success'}">
+                        📍 执行: ${step.action}<br>
+                        ${result ? (result.error || result) : '处理中...'}
+                    </div>
+                </div>
+            `;
+            messagesDiv.appendChild(messageDiv);
+            scrollToBottom();
+        }
+        
+        function updateActionLog(actions) {
+            const logDiv = document.getElementById('actionLog');
+            if (!actions) return;
+            
+            logDiv.innerHTML = actions.slice().reverse().slice(0, 20).map(action => `
+                <div class="log-entry">
+                    <div class="log-entry time">${new Date(action.timestamp * 1000).toLocaleTimeString()}</div>
+                    <div>⚡ ${action.action}: ${JSON.stringify(action.params).slice(0, 50)}</div>
+                </div>
+            `).join('');
+        }
+        
+        function scrollToBottom() {
+            const messagesDiv = document.getElementById('messages');
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // 连接 WebSocket
+        connectWebSocket();
+        
+        // 定期发送 ping
+        setInterval(() => {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'ping' }));
+            }
+        }, 30000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+/* 量化投资专用样式 */
+.quant-dashboard {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 20px;
+}
+
+.quant-metric-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 16px;
+    padding: 20px;
+    text-align: center;
+}
+
+.quant-metric-value {
+    font-size: 32px;
+    font-weight: bold;
+    margin: 10px 0;
+}
+
+.quant-metric-label {
+    font-size: 14px;
+    opacity: 0.9;
+}
+
+.strategy-params-panel {
+    background: #f8f9fa;
+    border-radius: 12px;
+    padding: 15px;
+    margin: 15px 0;
+}
+
+.param-input {
+    display: inline-block;
+    margin: 5px 10px;
+}
+
+.param-input label {
+    font-size: 12px;
+    margin-right: 5px;
+}
+
+.param-input input {
+    width: 80px;
+    padding: 5px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+}
+
+.optimize-result {
+    background: #f0f9ff;
+    border-left: 4px solid #f97316;
+    padding: 12px;
+    margin: 10px 0;
+    border-radius: 8px;
+}
+
+.performance-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin: 15px 0;
+}
+
+.perf-item {
+    text-align: center;
+    padding: 12px;
+    background: #f8f9fa;
+    border-radius: 10px;
+}
+
+.perf-value {
+    font-size: 20px;
+    font-weight: bold;
+    color: #f97316;
+}
+
+.perf-label {
+    font-size: 11px;
+    color: #666;
+    margin-top: 5px;
+}
