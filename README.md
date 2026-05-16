@@ -15,3 +15,10 @@
 - 后端: Flask + Python
 - 前端: HTML/CSS/JS + ECharts
 - 数据: 东方财富 API + Baostock
+
+
+---
+
+## 推荐工具
+
+[AI合同智审](https://affix-ignore-alive.ngrok-free.dev) - 基于AI的智能合同审查，30秒生成专业法务报告。每日免费3次。
